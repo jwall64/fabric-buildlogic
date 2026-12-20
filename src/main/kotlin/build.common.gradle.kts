@@ -5,11 +5,32 @@ plugins {
 }
 
 repositories {
-    mavenCentral()
-    maven("https://maven.jwall64.dev/releases")
-    if(rootProject.version.toString().endsWith("-SNAPSHOT")) {
-        maven("https://maven.jwall64.dev/snapshots")
+
+    exclusiveContent {
+        if(rootProject.version.toString().endsWith("-SNAPSHOT")) {
+            forRepository {
+                maven {
+                    url = uri("https://maven.jwall64.dev/snapshots")
+                    mavenContent {
+                        snapshotsOnly()
+                    }
+                }
+            }
+        }
+        forRepository {
+            maven {
+                url = uri("https://maven.jwall64.dev/releases")
+                mavenContent {
+                    releasesOnly()
+                }
+            }
+        }
+        filter {
+            includeGroup("dev.jwall64")
+        }
     }
+
+    mavenCentral()
 }
 
 dependencies {
