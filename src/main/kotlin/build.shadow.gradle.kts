@@ -7,7 +7,7 @@ plugins {
 
 tasks {
     build {
-	dependsOn(shadowJar)
+        dependsOn(shadowJar)
     }
     shadowJar {
         configurations = listOf(project.configurations.shadow.get())

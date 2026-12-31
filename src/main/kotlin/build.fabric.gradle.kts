@@ -1,8 +1,10 @@
 import buildlogic.Utils
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
     id("build.common")
     id("net.fabricmc.fabric-loom")
+    id("com.gradleup.shadow")
 }
 
 fabricApi {
@@ -64,3 +66,26 @@ loom {
 
 val archiveName = Utils.getArchiveName(project)
 Utils.setupResources(project, rootProject, "fabric.mod.json")
+
+tasks {
+    shadowJar {
+        configurations = listOf(project.configurations.shadow.get())
+        archiveClassifier.set("dev-shadow")
+        exclude("META-INF/jars/**")
+        exclude("fabric-installer*")
+        exclude("fabric.mod.json")
+        exclude("*.mixins.json")
+        exclude("*.accesswidener")
+    }
+    jar {
+        dependsOn(tasks.shadowJar)
+        from(shadowJar.map { zipTree(it.archiveFile) }) {
+            exclude("META-INF/MANIFEST.MF")
+        }
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+}
+
+shadow {
+    addShadowVariantIntoJavaComponent = false
+}
