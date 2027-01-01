@@ -10,16 +10,23 @@ publishing {
         } else {
             rootProject.name + "-" + project.name
         }
+
         from(components["java"])
     }
 
     if (project.hasProperty("pubUrl")) {
 
-        var url: String = project.properties["pubUrl"] as String
-        url += if((version as String).endsWith("-SNAPSHOT")) {
-            "snapshots"
+        var url: String = project.findProperty("pubUrl") as String
+        var repo: String? = project.findProperty("pubRepo") as String?
+
+        if(repo == null) {
+            url += if((version as String).endsWith("-SNAPSHOT")) {
+                "snapshots"
+            } else {
+                "releases"
+            }
         } else {
-            "releases"
+            url += repo
         }
 
         repositories.maven(url) {

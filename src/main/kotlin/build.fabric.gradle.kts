@@ -1,5 +1,7 @@
 import buildlogic.Utils
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import org.gradle.api.publish.PublishingExtension
+import org.gradle.api.publish.maven.MavenPublication
 
 plugins {
     id("build.common")
@@ -67,25 +69,51 @@ loom {
 val archiveName = Utils.getArchiveName(project)
 Utils.setupResources(project, rootProject, "fabric.mod.json")
 
+val mavenJar by tasks.registering(Jar::class) {
+    group = "build"
+    description = "Builds a plain jar for Maven publishing without shaded dependencies or nested jars."
+    archiveBaseName.set(Utils.getArchiveName(project))
+    archiveClassifier.set("")
+    destinationDirectory.set(layout.buildDirectory.dir("maven"))
+    from(sourceSets.main.get().output)
+    manifest.from(tasks.jar.get().manifest)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
 tasks {
     shadowJar {
         configurations = listOf(project.configurations.shadow.get())
-        archiveClassifier.set("dev-shadow")
+        archiveClassifier.set("shadow")
         exclude("META-INF/jars/**")
         exclude("fabric-installer*")
         exclude("fabric.mod.json")
         exclude("*.mixins.json")
         exclude("*.accesswidener")
     }
+
     jar {
-        dependsOn(tasks.shadowJar)
+        archiveClassifier.set("")
+        dependsOn(shadowJar)
         from(shadowJar.map { zipTree(it.archiveFile) }) {
             exclude("META-INF/MANIFEST.MF")
         }
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
+
+    assemble {
+        dependsOn(mavenJar)
+    }
 }
 
 shadow {
     addShadowVariantIntoJavaComponent = false
+}
+
+configurations.apiElements {
+    outgoing.artifacts.clear()
+    outgoing.artifact(mavenJar)
+}
+configurations.runtimeElements {
+    outgoing.artifacts.clear()
+    outgoing.artifact(mavenJar)
 }
